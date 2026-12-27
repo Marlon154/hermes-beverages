@@ -7,6 +7,10 @@ rewritten. If one changes, add a new file and set the old one's status to "Repla
 |---|---|
 | [0001](0001-plugin-for-the-webapp.md) | A plugin with a page in the Webapp, built like hermes-vouchers |
 | [0002](0002-stable-plugin-interface.md) | Use Hermes' stable plugin interface and require Hermes 1.0.0 |
+| [0003](0003-data-model.md) | SQLite, one entry per kind of bottle with a count, money as cents |
+| [0004](0004-same-bottle.md) | Name, producer, vintage and size decide whether two bottles are the same |
+| [0005](0005-changing-the-count.md) | The count changes by a number, in one step, never below zero |
+| [0009](0009-backups.md) | One checked copy per day, keep 14, report only failures |
 | [0010](0010-versions-and-releases.md) | Semantic versions, one tag per release, `main` always usable |
 
 New files use this form:
