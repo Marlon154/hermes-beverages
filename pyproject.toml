@@ -1,12 +1,14 @@
-[project]
-name = "hermes-beverages"
-version = "0.1.0"
-description = "Inventory of the bottles at home for Hermes Agent"
-requires-python = ">=3.11"
-dependencies = []
+# Only settings for the development tools. There is no [project] table on purpose: with one, Hermes would install the
+# development tools into its own environment. See docs/decisions/0012-nothing-to-install.md.
 
 [dependency-groups]
 dev = ["fastapi", "httpx", "pytest>=8", "ruff>=0.14"]
+
+# Lets uv work without a [project] table.
+[tool.uv.workspace]
+
+[tool.uv.dependency-groups]
+dev = { requires-python = ">=3.11" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -16,6 +18,7 @@ addopts = "--import-mode=importlib"
 
 [tool.ruff]
 line-length = 120
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "RUF", "SIM", "UP", "W"]

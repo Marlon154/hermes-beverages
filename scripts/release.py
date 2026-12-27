@@ -21,7 +21,6 @@ REPOSITORY = "https://github.com/Marlon154/hermes-beverages"
 # Hermes reads plugin.yaml. The others belong to formats that have a version field of their own.
 FILES = {
     "plugin.yaml": rf"^version: ({VERSION})$",
-    "pyproject.toml": rf'^version = "({VERSION})"$',
     "dashboard/manifest.json": rf'^  "version": "({VERSION})",$',
     "skills/beverages/SKILL.md": rf"^version: ({VERSION})$",
 }

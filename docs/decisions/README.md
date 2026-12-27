@@ -14,6 +14,7 @@ rewritten. If one changes, add a new file and set the old one's status to "Repla
 | [0007](0007-errors-with-codes.md) | Errors carry a code, and the page translates it |
 | [0009](0009-backups.md) | One checked copy per day, keep 14, report only failures |
 | [0010](0010-versions-and-releases.md) | Semantic versions, one tag per release, `main` always usable |
+| [0012](0012-nothing-to-install.md) | No Python packages, so Hermes has nothing to install |
 
 New files use this form:
 

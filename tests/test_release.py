@@ -1,4 +1,5 @@
 import shutil
+import tomllib
 from datetime import date
 
 import pytest
@@ -47,8 +48,13 @@ def test_bad_versions_change_nothing(copy, version):
 
 def test_check_finds_differences(copy):
     assert release.problems("v2.0.1") == ["the tag is v2.0.1, but the version is 2.0.0"]
-    project = copy / "pyproject.toml"
-    project.write_text(project.read_text().replace("2.0.0", "1.0.0"))
-    assert release.problems() == ["pyproject.toml has version 1.0.0, but plugin.yaml has 2.0.0"]
+    manifest = copy / "dashboard/manifest.json"
+    manifest.write_text(manifest.read_text().replace("2.0.0", "1.0.0"))
+    assert release.problems() == ["dashboard/manifest.json has version 1.0.0, but plugin.yaml has 2.0.0"]
     (copy / "CHANGELOG.md").write_text("# Changelog\n")
     assert "CHANGELOG.md has no section for 2.0.0" in release.problems()
+
+
+def test_hermes_has_nothing_to_install():
+    """With a [project] table, Hermes would install the development tools into its own environment."""
+    assert "project" not in tomllib.loads((ROOT / "pyproject.toml").read_text())
