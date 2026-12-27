@@ -1,6 +1,6 @@
 manifest_version: 2
 name: beverages
-version: 0.1.0
+version: 1.0.0
 description: Inventory of the bottles you have at home. Tell your agent what you have, and see it on a page in the Webapp.
 author: Marlon154
 homepage: https://github.com/Marlon154/hermes-beverages

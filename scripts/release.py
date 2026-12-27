@@ -82,7 +82,7 @@ def main(arguments: list[str]) -> None:
     match arguments:
         case ["set", version]:
             set_version(version, date.today())
-            print(f"Version {version} is set. Next: commit, merge to main, then tag v{version}.")
+            print(f"Version {version} is set. Next: commit, push to main, then tag v{version}.")
         case ["check", *tag] if len(tag) <= 1:
             if found := problems(*tag):
                 sys.exit("\n".join(found))
