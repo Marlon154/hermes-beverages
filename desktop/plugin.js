@@ -315,31 +315,32 @@ const Failure = ({ t, error }) =>
  * difference, so that a bottle taken by chat in the meantime is not put back.
  */
 function Counter({ t, scope, item, onTouch, onError }) {
-  const [pending, setPending] = useState(0)
+  const [tapped, setTapped] = useState(null) // what the taps add up to, until the server has them all
   const queue = useRef(Promise.resolve())
   const waiting = useRef(0)
-  const shown = item.quantity + pending
+  const shown = tapped ?? item.quantity
   const name = fullName(item)
 
   const change = by => {
-    setPending(current => current + by)
+    setTapped(current => (current ?? item.quantity) + by)
     waiting.current += 1
     onTouch?.(item.id)
     onError('')
     queue.current = queue.current.then(async () => {
       try {
         if (currentScope() === scope) { // the id belongs to this profile
-          // A refresh that is running now could already contain this change, which would then show twice.
-          await queryClient.cancelQueries({ queryKey: [ID, scope] })
           await show(scope, item.id, await hermes.rest(`/items/${item.id}/count`, { method: 'POST', body: { change: by } }))
         }
       } catch (cause) {
+        setTapped(current => current - by)
         onError(reason(t, cause))
       }
-      setPending(current => current - by)
       waiting.current -= 1
       if (!waiting.current) {
         await refresh()
+        if (!waiting.current) { // no new tap in the meantime
+          setTapped(null)
+        }
       }
     })
   }
