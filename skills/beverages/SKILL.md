@@ -13,6 +13,8 @@ metadata:
 The user keeps an inventory of the bottles they have at home. Use the `beverage_*` tools for every message about it. They
 share one store with the Beverages page in the Webapp.
 
+If these tools are not in your tool list, Hermes loads them on demand: get them with `tool_describe`, then use `tool_call`.
+
 ## Which tool
 
 | The user says | Do this |

@@ -7,9 +7,6 @@ dev = ["fastapi", "httpx", "pytest>=8", "ruff>=0.14"]
 # Lets uv work without a [project] table.
 [tool.uv.workspace]
 
-[tool.uv.dependency-groups]
-dev = { requires-python = ">=3.11" }
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tests"]

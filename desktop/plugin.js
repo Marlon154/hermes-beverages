@@ -375,9 +375,13 @@ function ItemForm({ t, item, type, onDone, onCancel }) {
       } else {
         const { item: saved, kept } = await hermes.rest('/items', { method: 'POST', body: fields })
         const about = [fullName(saved), number(saved.quantity, t)]
-        host.notify(kept.length
-          ? { kind: 'warning', message: t('kept', ...about, kept.map(field => t(`field_${field}`)).join(', ')) }
-          : { kind: 'success', message: t('saved', ...about) })
+        // One message at a time, and not for long: on a phone it covers the buttons at the bottom.
+        host.notify({
+          id: 'beverages.saved',
+          ...(kept.length
+            ? { kind: 'warning', durationMs: 10_000, message: t('kept', ...about, kept.map(field => t(`field_${field}`)).join(', ')) }
+            : { kind: 'success', durationMs: 2_000, message: t('saved', ...about) })
+        })
       }
       await refresh()
       onDone()
@@ -485,7 +489,7 @@ function Row({ t, scope, item, onOpen, onTouch }) {
   return h('li', { className: item.quantity ? 'bv-card' : 'bv-card bv-none' },
     h('button', { type: 'button', className: 'bv-open', onClick: () => onOpen(item.id) },
       h('b', null, fullName(item)),
-      more.length > 0 && h('span', { className: 'bv-quiet' }, more.join(' · '))),
+      more.length > 0 && h('span', { className: 'bv-quiet bv-more' }, more.map(text => h('span', { key: text }, text)))),
     h(Counter, { t, scope, item, onTouch, onError: setError }),
     h(Problem, { text: error }))
 }
@@ -605,11 +609,12 @@ const STYLE = `
 .bv-types li { padding: 0.125rem 0.5rem; border-radius: 1rem; background: var(--ui-bg-tertiary); }
 .bv-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
 .bv-list { display: grid; gap: 0.5rem; }
-.bv-card { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; padding-inline-end: 0.5rem;
+.bv-card { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; min-height: 3.75rem; padding-inline-end: 0.5rem;
   border: 1px solid var(--ui-stroke-secondary); border-radius: 0.5rem; background: var(--ui-bg-card); }
 .bv-card > .bv-error { flex-basis: 100%; padding: 0 0.75rem 0.5rem; }
-.bv-open { flex: 1 1 8rem; min-width: 0; min-height: 3.5rem; padding: 0.625rem 0 0.625rem 0.75rem; text-align: start; cursor: pointer; }
+.bv-open { flex: 1 1 8rem; min-width: 0; padding: 0.625rem 0 0.625rem 0.75rem; text-align: start; cursor: pointer; }
 .bv-open > * { display: block; overflow-wrap: anywhere; }
+.bv-open .bv-more { display: flex; flex-wrap: wrap; gap: 0 0.75rem; }
 .bv-none .bv-open { opacity: 0.6; }
 .bv-counter { display: flex; align-items: center; }
 .bv-counter output { min-width: 2rem; text-align: center; font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -622,7 +627,7 @@ const STYLE = `
 .bv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 .bv-field { display: grid; gap: 0.25rem; align-content: start; min-width: 0; }
 .bv-wide { grid-column: 1 / -1; }
-.bv input, .bv-select { width: 100%; min-height: 2.25rem; }
+.bv-field input, .bv-select { width: 100%; min-height: 2.25rem; }
 .bv-select { padding: 0 0.5rem; border: 1px solid var(--ui-stroke-secondary); border-radius: 0.25rem;
   background: var(--ui-bg-tertiary); color: var(--ui-text-primary); }
 .bv-select option { background: var(--ui-bg-elevated); color: var(--ui-text-primary); }
@@ -632,8 +637,10 @@ const STYLE = `
   .bv-counter button:not(:disabled):hover { background: var(--chrome-action-hover); }
 }
 @media (pointer: coarse) {
+  /* Hermes' own rule for fields is more specific, and too small for a finger. */
+  .bv-field input, .bv-select { min-height: 2.75rem !important; }
   /* iOS zooms into any field with text smaller than 16px. */
-  .bv input, .bv-select, .bv textarea { min-height: 2.75rem; font-size: 1rem; }
+  .bv input, .bv-select, .bv textarea { font-size: 1rem; }
 }
 `
 
@@ -646,7 +653,7 @@ export default {
     ctx.register({ id: 'page', area: ROUTES_AREA, data: { path: '/beverages' }, render: () => h(BeveragesPage) })
 
     const registerLabels = () => ctx.registerMany([
-      { id: 'nav', area: SIDEBAR_NAV_AREA, data: { path: '/beverages', label: ctx.i18n.t('title'), codicon: 'beaker' } },
+      { id: 'nav', area: SIDEBAR_NAV_AREA, data: { path: '/beverages', label: ctx.i18n.t('title'), codicon: 'coffee' } },
       {
         id: 'open',
         area: PALETTE_AREA,
