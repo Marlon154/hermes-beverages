@@ -22,6 +22,7 @@ REPOSITORY = "https://github.com/Marlon154/hermes-beverages"
 FILES = {
     "plugin.yaml": rf"^version: ({VERSION})$",
     "pyproject.toml": rf'^version = "({VERSION})"$',
+    "dashboard/manifest.json": rf'^  "version": "({VERSION})",$',
     "skills/beverages/SKILL.md": rf"^version: ({VERSION})$",
 }
 

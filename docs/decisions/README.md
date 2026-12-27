@@ -11,6 +11,7 @@ rewritten. If one changes, add a new file and set the old one's status to "Repla
 | [0004](0004-same-bottle.md) | Name, producer, vintage and size decide whether two bottles are the same |
 | [0005](0005-changing-the-count.md) | The count changes by a number, in one step, never below zero |
 | [0006](0006-the-agent-saves-at-once.md) | The agent saves at once, asks when several entries match, and cannot delete |
+| [0007](0007-errors-with-codes.md) | Errors carry a code, and the page translates it |
 | [0009](0009-backups.md) | One checked copy per day, keep 14, report only failures |
 | [0010](0010-versions-and-releases.md) | Semantic versions, one tag per release, `main` always usable |
 
