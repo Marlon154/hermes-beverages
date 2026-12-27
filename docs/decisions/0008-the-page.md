@@ -17,6 +17,9 @@ agent changes them too.
   back.
 - **The filter for empty entries is a choice of three**: in stock, empty, both.
 - **The page asks again every 60 seconds**, when the window gets the focus, and after every change.
+- **The page returns to itself after a reload.** Hermes only knows the address `/#/beverages` once the plugin is loaded.
+  Until then, it takes the word for a chat, does not find it, and goes to its home page. The plugin notices that the
+  browser was opened at its address and goes back there.
 - **After a change of the connection or profile, the page starts again.** Search, forms and numbers belong to one profile.
 
 ## Consequences

@@ -26,6 +26,7 @@ import {
 import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
 
 const ID = 'beverages'
+const PATH = '/beverages'
 const TYPES = ['wine', 'sparkling', 'beer', 'spirit', 'liqueur', 'non_alcoholic', 'other']
 const STOCKS = ['in_stock', 'empty', 'all']
 const REFRESH_MS = 60_000
@@ -261,6 +262,18 @@ function useApi(scope, path) {
 
 const refresh = () => queryClient.invalidateQueries({ queryKey: [ID] })
 
+/** Puts a changed entry into everything already loaded, or takes a deleted one out, so no old count is shown. */
+async function show(scope, id, changed) {
+  // An answer that is still on its way is older than this change.
+  await queryClient.cancelQueries({ queryKey: [ID, scope] })
+  queryClient.setQueriesData({ queryKey: [ID, scope] }, data => {
+    if (data?.items) {
+      return { ...data, items: data.items.flatMap(item => (item.id === id ? (changed ?? []) : item)) }
+    }
+    return changed && data?.id === id ? changed : data
+  })
+}
+
 /** Runs one action at a time and keeps its error for display. */
 function useAction(t) {
   const [busy, setBusy] = useState(false)
@@ -316,15 +329,9 @@ function Counter({ t, scope, item, onTouch, onError }) {
     queue.current = queue.current.then(async () => {
       try {
         if (currentScope() === scope) { // the id belongs to this profile
-          // An answer that is still on its way is older than this change.
+          // A refresh that is running now could already contain this change, which would then show twice.
           await queryClient.cancelQueries({ queryKey: [ID, scope] })
-          const changed = await hermes.rest(`/items/${item.id}/count`, { method: 'POST', body: { change: by } })
-          queryClient.setQueriesData({ queryKey: [ID, scope] }, data => {
-            if (data?.items) {
-              return { ...data, items: data.items.map(other => (other.id === changed.id ? changed : other)) }
-            }
-            return data?.id === changed.id ? changed : data
-          })
+          await show(scope, item.id, await hermes.rest(`/items/${item.id}/count`, { method: 'POST', body: { change: by } }))
         }
       } catch (cause) {
         onError(reason(t, cause))
@@ -355,7 +362,7 @@ function initialFields(item, t) {
   return { ...fields, price: item.price_cents === null ? '' : (item.price_cents / 100).toFixed(2).replace('.', t('decimal')) }
 }
 
-function ItemForm({ t, item, type, onDone, onCancel }) {
+function ItemForm({ t, scope, item, type, onDone, onCancel }) {
   const [before] = useState(() => (item ? initialFields(item, t) : { ...EMPTY, type: type || EMPTY.type }))
   const [fields, setFields] = useState(before)
   const { busy, error, run } = useAction(t)
@@ -370,10 +377,11 @@ function ItemForm({ t, item, type, onDone, onCancel }) {
         // Only what the user changed: the count may have changed by chat since the form was opened.
         const changes = Object.fromEntries(Object.entries(fields).filter(([key, value]) => value !== before[key]))
         if (Object.keys(changes).length) {
-          await hermes.rest(`/items/${item.id}`, { method: 'PATCH', body: changes })
+          await show(scope, item.id, await hermes.rest(`/items/${item.id}`, { method: 'PATCH', body: changes }))
         }
       } else {
         const { item: saved, kept } = await hermes.rest('/items', { method: 'POST', body: fields })
+        await show(scope, saved.id, saved)
         const about = [fullName(saved), number(saved.quantity, t)]
         // One message at a time, and not for long: on a phone it covers the buttons at the bottom.
         host.notify({
@@ -458,6 +466,7 @@ function Item({ t, scope, id, onBack, onEdit }) {
         } catch (cause) {
           throw new Error(reason(t, cause)) // the dialog shows this text
         }
+        await show(scope, id, null)
         onBack()
         await refresh()
       }
@@ -573,7 +582,7 @@ function Views({ scope }) {
     item: () => h(Item, { t, scope, id: view.id, onBack: list, onEdit: item => go('form', { item }) }),
     form: () => {
       const leave = () => (view.item ? open(view.item.id) : list())
-      return h(ItemForm, { t, item: view.item, type: filter.type, onDone: leave, onCancel: leave })
+      return h(ItemForm, { t, scope, item: view.item, type: filter.type, onDone: leave, onCancel: leave })
     }
   }
   return h('div', { ref: page, className: 'h-full bv' }, h('style', null, STYLE), h('main', null, views[view.name]()))
@@ -644,22 +653,43 @@ const STYLE = `
 }
 `
 
+/**
+ * Makes the page's address work for bookmarks and when the browser reloads. Hermes only knows the address
+ * once this plugin is loaded. Until then, it takes "beverages" for a chat, does not find it, and goes home.
+ */
+function returnToPage() {
+  const opened = performance.getEntriesByType('navigation')[0]?.name ?? ''
+  if (!opened.endsWith(`#${PATH}`) || performance.now() > 60_000) {
+    return // opened elsewhere, or the plugin was only switched on now
+  }
+  const until = performance.now() + 5_000
+  const timer = setInterval(() => {
+    const wentHome = window.location.hash === '#/'
+    if (wentHome) {
+      host.navigate(PATH)
+    }
+    if (wentHome || performance.now() > until) {
+      clearInterval(timer)
+    }
+  }, 50)
+}
+
 export default {
   id: ID,
   name: 'Beverages',
   register(ctx) {
     hermes = ctx
     ctx.i18n.register({ en, de })
-    ctx.register({ id: 'page', area: ROUTES_AREA, data: { path: '/beverages' }, render: () => h(BeveragesPage) })
+    ctx.register({ id: 'page', area: ROUTES_AREA, data: { path: PATH }, render: () => h(BeveragesPage) })
 
     const registerLabels = () => ctx.registerMany([
-      { id: 'nav', area: SIDEBAR_NAV_AREA, data: { path: '/beverages', label: ctx.i18n.t('title'), codicon: 'coffee' } },
+      { id: 'nav', area: SIDEBAR_NAV_AREA, data: { path: PATH, label: ctx.i18n.t('title'), codicon: 'coffee' } },
       {
         id: 'open',
         area: PALETTE_AREA,
         data: {
           id: 'beverages.open', label: ctx.i18n.t('title'), keywords: ['beverage', 'bottle', 'wine', 'getränk', 'flasche', 'wein'],
-          run: () => host.navigate('/beverages')
+          run: () => host.navigate(PATH)
         }
       }
     ])
@@ -668,5 +698,6 @@ export default {
       disposeLabels()
       disposeLabels = registerLabels()
     })
+    returnToPage()
   }
 }
