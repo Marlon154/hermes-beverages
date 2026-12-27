@@ -25,3 +25,12 @@ jobs:
       - run: uv run ruff check .
       - run: uv run pytest
       - run: uv run scripts/release.py check
+
+  javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the syntax
+        run: |
+          cp desktop/plugin.js "$RUNNER_TEMP/check.mjs"
+          node --check "$RUNNER_TEMP/check.mjs"
