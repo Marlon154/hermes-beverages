@@ -68,8 +68,10 @@ def test_taking_bottles_out(store):
     assert code(store.change_count, item["id"], 99_996) == "bad_quantity"
     for by in (0, None, "", "x", 1.5, True, 10**30):
         assert code(store.change_count, item["id"], by) == "bad_change"
-    assert code(store.change_count, 99, -1) == "not_found"
-    assert store.get(item["id"])["quantity"] == 4
+    for quantity in (0, -1, None, "x", 1.5):
+        assert code(store.take, item["id"], quantity) == "bad_change"
+    assert code(store.take, 99) == "not_found"
+    assert store.get(item["id"])["quantity"] == 4 and store.take(item["id"])["quantity"] == 3
 
 
 def test_changes_at_the_same_time_do_not_get_lost(store):
@@ -158,7 +160,7 @@ def test_bad_input_saves_nothing(store, fields, expected):
 
 def test_every_error_has_a_text_that_fits_its_values(store):
     for error, text in store_module.ERRORS.items():
-        values = {"field": "name", "max": 5, "min": 1, "id": 3, "name": "A", "left": 2}
+        values = {"field": "name", "max": 5, "min": 1, "id": 3, "name": "A", "left": 2, "query": "x"}
         assert "{" not in str(BeverageError(error, **values)), text
 
 

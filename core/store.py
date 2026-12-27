@@ -55,13 +55,14 @@ ERRORS = {
     "bad_type": "type must be one of: " + ", ".join(TYPES) + ".",
     "bad_stock": "stock must be one of: " + ", ".join(STOCKS) + ".",
     "bad_quantity": "The number of bottles must be a whole number from 0 to {max}.",
-    "bad_change": "The number of bottles to add or take must be a whole number, and not 0.",
+    "bad_change": "The number of bottles to take or add must be a whole number of at least 1.",
     "bad_vintage": "The vintage must be a year from {min} to {max}.",
     "bad_volume": "The size must be a whole number of millilitres, such as 750.",
     "bad_price": "This is not a valid price. Use a form like 9.50, without thousands separators or a currency.",
     "bad_currency": "The currency must be a three-letter code such as EUR.",
     "nothing_to_change": "Nothing to change.",
     "not_found": "There is no entry {id}.",
+    "no_match": "No entry matches {query!r}.",
     "already_exists": "You already have this bottle: {name} (entry {id}).",
     "not_enough": "Only {left} left.",
     "none_left": "There are none left.",
@@ -181,6 +182,30 @@ def label(item: dict[str, Any]) -> str:
     return f"{name} ({more})" if more else name
 
 
+def summarize(items: list[dict[str, Any]]) -> dict[str, Any]:
+    """Bottles in total and per type, and their value per currency. Currencies are never added up."""
+    by_type: dict[str, int] = {}
+    values: dict[str, dict[str, int]] = {}
+    without_price = 0
+    for item in items:
+        if not (count := item["quantity"]):
+            continue
+        by_type[item["type"]] = by_type.get(item["type"], 0) + count
+        if item["price_cents"] is None:
+            without_price += count
+            continue
+        value = values.setdefault(item["currency"], {"cents": 0, "bottles": 0})
+        value["cents"] += count * item["price_cents"]
+        value["bottles"] += count
+    return {
+        "bottles": sum(by_type.values()),
+        "by_type": {type: by_type[type] for type in TYPES if type in by_type},
+        "values": [{"currency": currency, **values[currency]}
+                   for currency in sorted(values, key=lambda currency: -values[currency]["bottles"])],
+        "bottles_without_price": without_price,
+    }
+
+
 # --- Store ---------------------------------------------------------------------------------------
 
 
@@ -271,22 +296,8 @@ class Store:
             return self._public(self._row(conn, item_id))
 
     def summary(self) -> dict[str, Any]:
-        """Bottles in total and per type, and their value per currency. Currencies are never added up."""
-        with closing(self.connect()) as conn:
-            by_type = dict(conn.execute(
-                "SELECT type, SUM(quantity) FROM items WHERE quantity > 0 GROUP BY type").fetchall())
-            values = conn.execute(
-                "SELECT currency, SUM(quantity * price_cents) AS cents, SUM(quantity) AS bottles FROM items"
-                " WHERE quantity > 0 AND price_cents IS NOT NULL GROUP BY currency ORDER BY cents DESC, currency"
-            ).fetchall()
-        values = [dict(row) for row in values]
-        bottles = sum(by_type.values())
-        return {
-            "bottles": bottles,
-            "by_type": {type: by_type[type] for type in TYPES if type in by_type},
-            "values": values,
-            "bottles_without_price": bottles - sum(value["bottles"] for value in values),
-        }
+        """What the whole inventory adds up to, see :func:`summarize`."""
+        return summarize(self.list())
 
     # --- Writing ---------------------------------------------------------------------------------
 
@@ -359,6 +370,13 @@ class Store:
         if change > 0:
             raise BeverageError("bad_quantity", max=MAX_QUANTITY)
         raise BeverageError("not_enough", left=left) if left else BeverageError("none_left")
+
+    def take(self, item_id: Any, quantity: Any = 1) -> dict[str, Any]:
+        """Take out bottles. Unlike :meth:`change_count`, a negative number is a mistake and adds nothing."""
+        number = _whole(quantity)
+        if number is None or number < 1:
+            raise BeverageError("bad_change")
+        return self.change_count(item_id, -number)
 
     def delete(self, item_id: Any) -> None:
         with self._write() as conn:

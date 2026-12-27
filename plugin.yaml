@@ -6,3 +6,8 @@ author: Marlon154
 homepage: https://github.com/Marlon154/hermes-beverages
 tags: [beverages, wine, beer, spirits, inventory]
 requires_hermes: ">=1.0.0"
+provides_tools:
+  - beverage_add
+  - beverage_list
+  - beverage_update
+  - beverage_take

@@ -22,5 +22,5 @@ def load(name: str, path: Path, **options) -> types.ModuleType:
 
 
 plugin = load("beverages_plugin", ROOT / "__init__.py", submodule_search_locations=[str(ROOT)])
-store_module, backup = (
-    importlib.import_module(f"beverages_plugin.{name}") for name in ("core.store", "core.backup"))
+store_module, backup, tools, cli = (
+    importlib.import_module(f"beverages_plugin.{name}") for name in ("core.store", "core.backup", "tools", "cli"))
